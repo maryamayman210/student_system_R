@@ -1,0 +1,49 @@
+services:
+  app:
+    build: .
+    container_name: student-management-app
+    ports:
+      - "8000:8000"
+
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+    environment:
+      DATABASE_URL: sqlite:///./student_management.db
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: your-super-secret-key-change-this-in-production
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+      APP_NAME: Student Management System
+      DEBUG: "False"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    volumes:
+      - ./student_management.db:/app/student_management.db
+      - ./logs:/app/logs
+
+    restart: unless-stopped
+    networks:
+      - student-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: student-management-redis
+    ports:
+      - "6379:6379"
+
+    restart: unless-stopped
+    networks:
+      - student-network
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  student-network:
+    driver: bridge
